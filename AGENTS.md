@@ -62,37 +62,6 @@ As a build infra team member, typical work involves:
 
 - Builds typically happen in separate build trees (see directory-map.md)
 
-How we build depends on what kind of task we are doing:
-
-#### Developing Build Infra
-
-Good for making changes to the build infra when we aren't expecting to need to do C++ debugging.
-
-1. CMake configure:
-
-```
-cmake -B /develop/therock-build -S /develop/therock -GNinja -DTHEROCK_AMDGPU_FAMILIES=gfx1201 \
-  -DCMAKE_C_COMPILER_LAUNCHER=ccache \
-  -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-```
-
-2. Build entire project (very time consuming)
-
-```
-cd /develop/therock-build && ninja
-```
-
-Configuring the project is often tricky. Rely on me to give you task specific instructions for configuration and incremental builds (or else you will initiate very long build time activities).
-
-#### Working on specific components
-
-Often we have to work on specific subsets of ROCM_SDK. We do this with -DTHEROCK_ENABLE_* flags as described in TheRock/README.md. Once the project is configured for the proper subset, it is typical to iterate by expunging and rebuilding a specific named project. Example:
-
-```
-cd /develop/therock-build
-ninja clr+expunge && ninja clr+dist
-```
-
 ### Source Navigation
 
 - Source code is across multiple repositories and worktrees
@@ -103,82 +72,6 @@ ninja clr+expunge && ninja clr+dist
 
 - Unit tests, integration tests, and packaging tests
 - Tests may run on different GPU architectures (gfx906, gfx908, gfx90a, etc.)
-
-## Playbook
-
-Recipes for common multi-step operations. Scratch directory: `D:/scratch/claude`
-(large-file-friendly; switch if disk fills up).
-
-### Download CI artifacts (without extracting)
-
-```bash
-# 1. Find the latest successful run for an artifact group
-cd /d/projects/TheRock/build_tools && python find_latest_artifacts.py \
-  --artifact-group gfx110X-all -v
-
-# 2. Download archives to scratch (note the run-id from step 1)
-cd /d/projects/TheRock/build_tools && python fetch_artifacts.py \
-  --run-id=<RUN_ID> \
-  --artifact-group=gfx110X-all \
-  --output-dir=/d/scratch/claude/artifacts/<RUN_ID> \
-  --no-extract
-```
-
-Common artifact groups: `gfx110X-all`, `gfx120X-all`, `gfx94X-all`
-
-### Download a subset of CI artifacts and test locally
-
-Useful for validating review feedback (e.g., "would this work if we moved
-files around?") without rebuilding. Positional args to `fetch_artifacts.py`
-are prefix-matched include filters.
-
-```bash
-# 1. Download only the artifacts you need (prefix-match filters)
-#    Use --flatten to merge into a single install-prefix-like layout
-cd /d/projects/TheRock/build_tools && python fetch_artifacts.py \
-  --run-id=<RUN_ID> \
-  --artifact-group=gfx110X-all \
-  --output-dir=/d/scratch/claude/artifacts/<LABEL> \
-  --flatten \
-  "core-ocl_test" "core-ocl_run" "core-ocl_lib" "base_run" "base_lib"
-
-# 2. Explore the layout
-ls /d/scratch/claude/artifacts/<LABEL>/bin/
-ls /d/scratch/claude/artifacts/<LABEL>/tests/
-
-# 3. Rearrange files to test a hypothesis (e.g., "what if tests installed to bin/?")
-cp /d/scratch/claude/artifacts/<LABEL>/tests/ocltst/* \
-   /d/scratch/claude/artifacts/<LABEL>/bin/
-
-# 4. Run from the rearranged layout
-cd /d/scratch/claude/artifacts/<LABEL>/bin && ./ocltst.exe -m oclruntime.dll
-```
-
-Notes:
-- `--flatten` strips the `<subproject>/stage/` prefix, merging all artifacts
-  into a single tree that looks like a standard install prefix (`bin/`, `lib/`,
-  `share/`, etc.)
-- PR branch artifacts stay in S3 after GH artifact expiry — use the run ID
-  from `gh pr checks <URL>` or `gh api repos/.../actions/runs`
-- Always test with the ROCM_SDK-built libraries, not system-installed ones.
-  Comparing against system versions can be useful for diagnosing issues but
-  isn't the target test configuration.
-- Artifacts built at one driver version may not work on a machine with a
-  different driver version — DLL/so resolution may succeed while runtime
-  behavior (device enumeration, kernel launch) fails due to driver mismatch
-
-### Inspect an artifact archive without extracting
-
-```bash
-# List contents (zstd-compressed)
-python -c "
-from _therock_utils.archive_util import open_archive_for_read
-from pathlib import Path
-with open_archive_for_read(Path('<archive.tar.zst>')) as tf:
-    for m in tf:
-        print(m.name)
-"
-```
 
 ## Conventions & Gotchas
 
@@ -407,8 +300,6 @@ Track work items in `tasks/active/`.
 - Don't claim that the result of work is "production" code or use shaky metrics to justify how things are progressing. Just say how things are without superlatives.
 - Before committing to rocm-kpack, run pre-commit.
 - When writing design docs, always include an "Alternatives Considered" section to list major, rejected options. Don't include nit-picky differences, just major architectural alternatives.
-
-
 
 
 # AGENTS.md
