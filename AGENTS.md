@@ -34,6 +34,33 @@ Rockbuilder is a python application to build ROCM_SDK and applications relying f
 7) Rockbuilder will need to find the ROCM_SDK location before it can build the
    other applications except therock which configuration is specified in the therock.cfg.
 
+### Rockbuilder Init and Config
+
+When the user asks to **initialize** or **configure** RockBuilder (for example: "do rockbuilder init and config for gfx90a"), follow the steps below. These are workspace-specific setup steps, not application builds.
+
+**Read first:**
+
+1. `directory-map.md` — resolves `$ROCKBUILDER_HOME` and related paths on this system.
+2. `$ROCKBUILDER_HOME/README.md` — canonical instructions for **Rockbuilder Initialization** and **Rockbuilder Configuration**.
+
+**What each step means:**
+
+| Step | Action | Done when |
+|------|--------|-----------|
+| **Init** | In `$ROCKBUILDER_HOME`, run `source ./init_rcb_env.sh` (Linux) or `init_rcb_env.bat` (Windows). | `.venv` exists, dependencies installed, venv active. |
+| **Config** | Create or update `$ROCKBUILDER_HOME/rockbuilder.cfg` with the ROCm SDK source and GPU target(s). | `python rockbuilder.py --help` runs without launching the config UI. |
+
+**Agent notes:**
+
+- `$ROCKBUILDER_HOME` is a path nickname (see `directory-map.md`), not an environment variable you must export.
+- Prefer **manual configuration** (edit `rockbuilder.cfg` directly) in non-interactive terminals. The interactive UI requires a TTY and will fail in headless agent sessions.
+- Init and config do **not** build the ROCm SDK unless the user explicitly asks for that next step.
+- After config, verify by reading back GPU targets and the configured ROCm SDK path from `rockbuilder.cfg`.
+
+**Example request:** "Configure rockbuilder for gfx90a with a new local ROCm SDK build" → init venv, then write `rockbuilder.cfg` with `rocm_sdk_build` and `gpus = ['gfx90a']` as shown in the README.
+
+This workflow belongs in `AGENTS.md` (not a separate Cursor Skill): paths are defined in this meta-workspace, and the README in the RockBuilder repo is the single source of truth for command syntax.
+
 ### Rockbuilder Build Commands
 
 ## ROCM_SDK?
