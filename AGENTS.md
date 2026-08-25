@@ -376,9 +376,9 @@ Key principles across all languages:
 These conventions keep Bash tool calls consistent with the permission rules in
 `settings.local.json`, reducing unnecessary permission prompts.
 
-- **Paths**: Use MSYS2-style paths: `/d/projects/...` (not `D:/projects/...`).
-  Read/Edit/Glob paths from the system use `D:\projects\...` regardless; this
-  only applies to Bash tool calls.
+- **Paths**: For WSL projects, use Linux paths such as `/home/...` and run
+  commands inside the target WSL distribution. Do not use Windows paths or
+  host-side PowerShell/cmd commands to edit WSL files.
 - **Testing**: Use `python -m pytest <path>` (not bare `pytest`, not `python
   test_file.py`, not `cd <dir> && python -m pytest`). Passing the test path as
   an argument matches the single `python -m pytest:*` permission rule regardless
@@ -633,6 +633,11 @@ Codex:
 
 - Check the active repository with `git status --short` before editing.
 - Keep every line at 80 characters or fewer and use Unix (LF) line endings.
+- For WSL/Linux workspaces, use Linux-native tools for file reads, edits,
+  searches, and line-ending checks.
+- Do not use Windows PowerShell, `cmd.exe`, or host-side file APIs to write
+  files under WSL paths. Run writes inside the target WSL distribution.
+- After editing, verify that every modified file uses Unix (LF) endings.
 - Never revert, reset, amend, push, or force-push unless the user explicitly
   asks for that operation.
 - Prefer relative paths in commands and patches where practical. When reporting
