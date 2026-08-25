@@ -7,59 +7,303 @@ This repository provide context, instructions, and rules to AI
 coding agents working on a rockbuilder software project that is
 located outside of this repository on separate directory. 
 
-Rockbuilder projects git repository location: https://github.com/rocm/rockbuilder
+Rockbuilder projects git repository location:
+https://github.com/rocm/rockbuilder
 
-**Important: Location of checked out source code for the rockbuilder project and other
+**Important: Location of checked out source code for the rockbuilder project and
+other
 important directories are specified in the directory-map.md.file.
 
 ## Rockbuilder Overview
 
-Rockbuilder is a python application to build ROCM_SDK and applications relying from ROCM_SDK.
+Rockbuilder is a python application to build ROCM_SDK and applications relying
+from ROCM_SDK.
 
 ### Rockbuilder Main Functionality
 
 1) Rockbuilder can read the rockbuilder configuration file (rockbuilder.cfg)
    for ROCM_SDK and Target GPU information for software builds
-2) Rockbuilder can read application configuration files under apps-directory which ends with the .cfg extension.
-   Application configuration file specifies how application can download source code, patch, build and install it.
-3) Rockbuilder can patch the application source code with the application and version specific patch files
-   after it has used git to checkout the correct version of application source code from the git repository.
-   Patch filrs which are located under a following directory: patches/<APP_NAME>/<PATCH_DIR>
-4) Rockbuilder can read the application list configuration files which ends with the .apps extension.
-   Application list configuration files specify the list of applications that are build.
-   Applications in the list are build in the order specified in the application list configuration file.
-5) Rockbuilder will use ROCM_SDK for building most of the applications by adding ROCM_SDK's
-   binary and library directories to correct PATH and LIBPATH environment variables.
+2) Rockbuilder can read application configuration files under apps-directory
+   which ends with the .cfg extension.
+   Application configuration file specifies how application can download source
+   code, patch, build and install it.
+3) Rockbuilder can patch the application source code with the application and
+   version specific patch files
+   after it has used git to checkout the correct version of application source
+   code from the git repository.
+   Patch filrs which are located under a following directory:
+   patches/<APP_NAME>/<PATCH_DIR>
+4) Rockbuilder can read the application list configuration files which ends with
+   the .apps extension.
+   Application list configuration files specify the list of applications that
+   are build.
+   Applications in the list are build in the order specified in the application
+   list configuration file.
+5) Rockbuilder will use ROCM_SDK for building most of the applications by adding
+   ROCM_SDK's
+   binary and library directories to correct PATH and LIBPATH environment
+   variables.
 6) Rockbuilder can be configured to use the ROCM_SDK
 7) Rockbuilder will need to find the ROCM_SDK location before it can build the
-   other applications except therock which configuration is specified in the therock.cfg.
+   other applications except therock which configuration is specified in the
+   therock.cfg.
 
 ### Rockbuilder Init and Config
 
-When the user asks to **initialize** or **configure** RockBuilder (for example: "do rockbuilder init and config for gfx90a"), follow the steps below. These are workspace-specific setup steps, not application builds.
+When the user asks to **initialize** or **configure** RockBuilder (for example:
+"do rockbuilder init and config for gfx90a"), follow the steps below. These are
+workspace-specific setup steps, not application builds.
 
 **Read first:**
 
-1. `directory-map.md` — resolves `$ROCKBUILDER_HOME` and related paths on this system.
-2. `$ROCKBUILDER_HOME/README.md` — canonical instructions for **Rockbuilder Initialization** and **Rockbuilder Configuration**.
+1. `directory-map.md` — resolves `$ROCKBUILDER_HOME` and related paths on this
+   system.
+2. `$ROCKBUILDER_HOME/README.md` — canonical instructions for **Rockbuilder
+   Initialization** and **Rockbuilder Configuration**.
 
 **What each step means:**
 
-| Step | Action | Done when |
-|------|--------|-----------|
-| **Init** | In `$ROCKBUILDER_HOME`, run `source ./init_rcb_env.sh` (Linux) or `init_rcb_env.bat` (Windows). | `.venv` exists, dependencies installed, venv active. |
-| **Config** | Create or update `$ROCKBUILDER_HOME/rockbuilder.cfg` with the ROCm SDK source and GPU target(s). | `python rockbuilder.py --help` runs without launching the config UI. |
+- **Init:** In `$ROCKBUILDER_HOME`, run
+  `source ./init_rcb_env.sh` (Linux) or
+  `init_rcb_env.bat` (Windows). Done when `.venv` exists,
+  dependencies are installed, and the venv is active.
+- **Config:** Create or update
+  `$ROCKBUILDER_HOME/rockbuilder.cfg` with the ROCm SDK source
+  and GPU target(s). Done when `python rockbuilder.py --help`
+  runs without launching the config UI.
 
 **Agent notes:**
 
-- `$ROCKBUILDER_HOME` is a path nickname (see `directory-map.md`), not an environment variable you must export.
-- Prefer **manual configuration** (edit `rockbuilder.cfg` directly) in non-interactive terminals. The interactive UI requires a TTY and will fail in headless agent sessions.
-- Init and config do **not** build the ROCm SDK unless the user explicitly asks for that next step.
-- After config, verify by reading back GPU targets and the configured ROCm SDK path from `rockbuilder.cfg`.
+- `$ROCKBUILDER_HOME` is a path nickname (see `directory-map.md`), not an
+  environment variable you must export.
+- Prefer **manual configuration** (edit `rockbuilder.cfg` directly) in
+  non-interactive terminals. The interactive UI requires a TTY and will fail in
+  headless agent sessions.
+- Init and config do **not** build the ROCm SDK unless the user explicitly asks
+  for that next step.
+- After config, verify by reading back GPU targets and the configured ROCm SDK
+  path from `rockbuilder.cfg`.
 
-**Example request:** "Configure rockbuilder for gfx90a with a new local ROCm SDK build" → init venv, then write `rockbuilder.cfg` with `rocm_sdk_build` and `gpus = ['gfx90a']` as shown in the README.
+**Example request:** "Configure rockbuilder for gfx90a with a new local ROCm SDK
+build" → init venv, then write `rockbuilder.cfg` with `rocm_sdk_build` and `gpus
+= ['gfx90a']` as shown in the README.
 
-This workflow belongs in `AGENTS.md` (not a separate Cursor Skill): paths are defined in this meta-workspace, and the README in the RockBuilder repo is the single source of truth for command syntax.
+This workflow belongs in `AGENTS.md` (not a separate Cursor Skill): paths are
+defined in this meta-workspace, and the README in the RockBuilder repo is the
+single source of truth for command syntax.
+
+### Adding a PyTorch application set from an older release
+
+A PyTorch build is the complete ordered application set in an
+`apps/pytorch_<version>[_amd].apps` file, not only the core `torch` project.
+The set can include `deps_common`, AOTriton, Triton, PyTorch, torchvision,
+torchaudio, TorchCodec, and other release-compatible components. RockBuilder
+builds and installs them in the order listed.
+
+For example, `apps/pytorch_2_12_amd.apps` contains:
+
+```ini
+[apps]
+app_list=
+    deps_common
+    pytorch_aotriton_0_13b
+    triton_3_71
+    pytorch_2_12_amd
+    pytorch_vision_2_71
+```
+
+#### Upstream and AMD/ROCm variants
+
+The same PyTorch version can have two independent application sets:
+
+1. **Upstream:** `apps/pytorch_<version>.apps`
+   - Uses upstream components, including
+     `https://github.com/pytorch/pytorch.git`.
+2. **AMD/ROCm:** `apps/pytorch_<version>_amd.apps`
+   - Uses AMD-maintained components where required. The core PyTorch
+     configuration uses `https://github.com/rocm/pytorch.git`.
+
+Always use the previous release of the **same variant** as the base. For
+example, create `pytorch_2_13_amd.apps` from `pytorch_2_12_amd.apps`; do not use
+an upstream `.apps` file as the base for an AMD/ROCm set.
+
+#### Workflow
+
+1. Copy the nearest previous `.apps` file of the same variant and rename it for
+   the new PyTorch version.
+2. Update the core PyTorch entry first. Create or update its `.cfg` file and
+   verify at least:
+   - `REPO_URL` (upstream or AMD/ROCm as appropriate)
+   - `APP_VERSION`
+   - `PYTORCH_BUILD_VERSION`
+   - `PATCH_DIR`, when used
+3. Determine the compatible versions of every related component from the
+   target PyTorch release branches, tags, release metadata, or maintained
+   compatibility matrix. Check AOTriton, Triton, torchvision, torchaudio, and
+   TorchCodec individually. Do not infer compatibility only from similar
+   version numbers.
+4. Update the `.apps` entries to reference compatible existing component
+   configurations, or add new component `.cfg` files when the required version
+   is not already represented. A release does not need to contain every
+   component; preserve intentional omissions.
+5. Preserve dependency order: common dependencies and compiler/runtime
+   components must precede PyTorch, and packages that build against PyTorch
+   must follow it.
+6. Review patches for **every referenced application configuration**, not just
+   the core PyTorch configuration.
+
+#### Reusing and rebasing patches
+
+`PATCH_DIR` selects a versioned patch set. For example:
+
+```ini
+PATCH_DIR=rocm_release_2_12
+```
+
+selects patches below:
+
+`patches/torch/rocm_release_2_12/torch/`
+
+Patch phases can include directories such as `base`, `hipified`, and `debug`.
+When creating a new release:
+
+- Treat the previous release's patches only as candidates; never copy them
+  forward without testing.
+- Create a new version-specific `PATCH_DIR` when patches differ. Do not modify a
+  patch directory still shared by an older application configuration.
+- Apply each candidate patch to the exact source revision selected by the new
+  `.cfg`.
+- Remove patches whose changes are already upstream.
+- Rebase patches that are still required, preserving their commit-message
+  detail and `Signed-off-by` trailers.
+- Validate patches in the same phase and filename order RockBuilder uses.
+- Repeat this review for torch, Triton, AOTriton, torchvision, torchaudio,
+  TorchCodec, and any other listed application that selects patches.
+
+##### Mandatory commit-message preservation
+
+This applies to every format-patch rebase, including application, TheRock, and
+nested submodule patches:
+
+1. Read and retain the complete original subject, body, and trailers before
+   recreating the commit.
+2. Preserve every factual detail in the body, including motivation, failure
+   mode, affected platforms, environment variables, examples, and testing
+   evidence. Reword only to fix syntax, grammar, or readability; never replace
+   detailed rationale with a shorter summary.
+3. Remove or materially change a detail only after verifying that it is
+   obsolete or incorrect. Record that evidence and obtain explicit user
+   approval before removing it.
+4. Before replacing the patch, compare the old and new messages through the
+   `---` separator. Confirm that every original factual statement is still
+   represented and that all intentional trailers remain.
+
+A patch rebase is incomplete even when it applies cleanly if its commit message
+has lost rationale or evidence from the original.
+
+#### Validation
+
+1. Check out the complete set, not only the core PyTorch repository:
+
+   ```bash
+   ./rockbuilder.py --checkout apps/pytorch_<version>[_amd].apps
+   ```
+
+2. Confirm every selected branch, tag, or commit exists and every patch applies
+   in its configured phase.
+3. Build components in `.apps` order when diagnosing failures.
+4. Run the complete `.apps` build before considering the new PyTorch release
+   configuration finished.
+
+### Rebasing therock base patches (`patches/therock/release/therock/base`)
+
+Rockbuilder base patches modify the therock checkout under
+`$ROCKBUILDER_HOME/src_apps/therock`.
+Several base patches **add or update nested patch files** under:
+
+`src_apps/therock/patches/amd-mainline/<submodule>/`
+
+During `apps/therock.cfg` action **`CMD_PRE_CONFIG`**, `rcb_pre_config.py`
+runs `build_tools/fetch_sources.py`, which applies amd-mainline patches to
+submodule trees (for example `rocm-systems/`) with `git am`.
+
+#### Two patch and commit-message layers
+
+Treat both patch layers as format-patch commits:
+
+1. **Rockbuilder patch:**
+   `$ROCKBUILDER_HOME/patches/therock/release/therock/base/*.patch`
+   Rockbuilder applies these commits to the therock repository during checkout.
+2. **TheRock nested patch:**
+   `$ROCKBUILDER_HOME/src_apps/therock/patches/amd-mainline/<submodule>/*.patch`
+   The base patches create these files in therock. `CMD_PRE_CONFIG` later
+   applies them to the pinned submodules with `git am`.
+
+When rebasing either layer, preserve the original commit-message detail:
+
+- Do not replace a detailed message with a shorter summary.
+- Correct spelling, grammar, capitalization, and stale technical details.
+- Keep the original subject text. If a `Subject:` header exceeds 50 characters,
+  fold it onto continuation lines beginning with one space; do not discard
+  words.
+- Wrap body text at 50 characters.
+- Format explanatory body text as `-` bullets. Begin wrapped bullet lines with
+  two spaces.
+- Preserve `Signed-off-by` and other intentional trailers.
+- Apply these rules to the outer base-patch message and to the embedded nested
+  patch message.
+
+Example of a folded format-patch subject:
+
+```text
+Subject: [PATCH 11/21] rccl add more AMD GPUs
+ to list of supported GPUs
+```
+
+The leading space on the continuation line is required email-header folding.
+`git am` reconstructs it as one subject.
+
+**Rebasing base patches is not done when the base series applies cleanly to
+therock alone.** You must also verify that every nested amd-mainline patch
+applies to the **submodule commit pinned by the target therock branch** (for
+example `release/therock-10.0`).
+
+**Workflow:**
+
+1. Check out therock at the target branch and apply all rockbuilder base patches
+   (or use `./rockbuilder.py apps/therock.cfg --checkout`).
+2. For each submodule patch directory (for example
+   `src_apps/therock/patches/amd-mainline/rocm-systems/`), reset the submodule
+   to
+   its pinned commit and apply patches in order:
+   ```bash
+   cd src_apps/therock/rocm-systems
+   git am --abort 2>/dev/null; git reset --hard <submodule-pin>
+   git am ../patches/amd-mainline/rocm-systems/*.patch
+   ```
+3. When a nested patch fails, recreate it against the current submodule tree
+   (`git format-patch -1 HEAD` after fixing and committing locally), then update
+   the **rockbuilder base patch** that embeds that file (for example
+   `0011-*.patch`
+   for `0005-rccl-*.patch`).
+4. When the embedded nested patch changes, update the outer patch's added-file
+   hunk count (`@@ -0,0 +1,N @@`) and diffstat. Prefer regenerating the outer
+   patch rather than editing these values manually.
+5. Validate both layers:
+   - Parse the outer patch with `git apply --numstat <base-patch>`.
+   - Apply the complete nested patch series, in filename order, to the exact
+     pinned submodule revision.
+   - Do not leave an empty placeholder patch: `fetch_sources.py` does not pass
+     `--allow-empty` to `git am`. Remove and renumber it, or create a harmless,
+     context-valid replacement.
+6. Re-run `./rockbuilder.py apps/therock.cfg` and confirm **`CMD_PRE_CONFIG`**
+   completes (fetch_sources applies all amd-mainline patches).
+
+**Common 10.0 deltas:** RCCL removed `trace_hwreg` from `common.h` (drop that
+hunk
+from rccl GPU patches); amdsmi now uses `find_package(amd_smi CONFIG)` (lib64
+ordering patches may be obsolete—replace with a context-valid placeholder commit
+or remove and renumber the series).
 
 ### Rockbuilder Build Commands
 
@@ -93,7 +337,8 @@ As a build infra team member, typical work involves:
 
 - Source code is across multiple repositories and worktrees
 - Git submodules are used extensively
-- When editing build configs, check both source tree CMakeLists.txt and build tree caches
+- When editing build configs, check both source tree CMakeLists.txt and build
+  tree caches
 
 ### Testing
 
@@ -104,31 +349,48 @@ As a build infra team member, typical work involves:
 
 ### Coding Standards
 
-**Follow the style guides in [TheRock/docs/development/style_guides/](../TheRock/docs/development/style_guides/):**
+**Follow the style guides in the TheRock documentation:**
 
-| Guide | Use For |
-|-------|---------|
-| [Python Style Guide](../TheRock/docs/development/style_guides/python_style_guide.md) | All Python code |
-| [CMake Style Guide](../TheRock/docs/development/style_guides/cmake_style_guide.md) | CMake build configuration |
-| [Bash Style Guide](../TheRock/docs/development/style_guides/bash_style_guide.md) | Shell scripts |
-| [GitHub Actions Style Guide](../TheRock/docs/development/style_guides/github_actions_style_guide.md) | CI/CD workflows |
+- [Python Style Guide][python-style] — all Python code.
+- [CMake Style Guide][cmake-style] — CMake build configuration.
+- [Bash Style Guide][bash-style] — shell scripts.
+- [Actions Style Guide][actions-style] — CI/CD workflows.
+  File: `github_actions_style_guide.md`
+
+[python-style]: ../TheRock/docs/development/style_guides/python_style_guide.md
+[cmake-style]: ../TheRock/docs/development/style_guides/cmake_style_guide.md
+[bash-style]: ../TheRock/docs/development/style_guides/bash_style_guide.md
+[actions-style]: ../TheRock/docs/development/style_guides/
 
 Key principles across all languages:
 
-- **Fail-fast**: Never silently continue on errors - raise exceptions immediately
+- **Fail-fast**: Never silently continue on errors - raise exceptions
+  immediately
 - **Explicit over implicit**: Code should be self-documenting
 - **Validate output**: Check that operations actually succeeded
-- **DRY/YAGNI/KISS**: Don't repeat yourself, you aren't gonna need it, keep it simple
+- **DRY/YAGNI/KISS**: Don't repeat yourself, you aren't gonna need it, keep it
+  simple
 
 ### Bash Command Conventions
 
-These conventions keep Bash tool calls consistent with the permission rules in `settings.local.json`, reducing unnecessary permission prompts.
+These conventions keep Bash tool calls consistent with the permission rules in
+`settings.local.json`, reducing unnecessary permission prompts.
 
-- **Paths**: Use MSYS2-style paths: `/d/projects/...` (not `D:/projects/...`). Read/Edit/Glob paths from the system use `D:\projects\...` regardless; this only applies to Bash tool calls.
-- **Testing**: Use `python -m pytest <path>` (not bare `pytest`, not `python test_file.py`, not `cd <dir> && python -m pytest`). Passing the test path as an argument matches the single `python -m pytest:*` permission rule regardless of which directory the tests are in.
-- **Linting**: Use `pre-commit run` (not bare `pre-commit` or `python -m pre_commit`).
-- **Prefer separate tool calls over `&&` chains**: Permission matching treats `cmd1 && cmd2` as a single command string, so chained commands may not match individual rules. Use separate Bash tool calls when possible.
-- **Copy files into scratch before processing**: Files outside permissioned directories (e.g. `/mnt/c/...`, `~/.therock/`) trigger repeated permission prompts. Copy them into `/d/scratch/claude/` first, then work from there.
+- **Paths**: Use MSYS2-style paths: `/d/projects/...` (not `D:/projects/...`).
+  Read/Edit/Glob paths from the system use `D:\projects\...` regardless; this
+  only applies to Bash tool calls.
+- **Testing**: Use `python -m pytest <path>` (not bare `pytest`, not `python
+  test_file.py`, not `cd <dir> && python -m pytest`). Passing the test path as
+  an argument matches the single `python -m pytest:*` permission rule regardless
+  of which directory the tests are in.
+- **Linting**: Use `pre-commit run` (not bare `pre-commit` or `python -m
+  pre_commit`).
+- **Prefer separate tool calls over `&&` chains**: Permission matching treats
+  `cmd1 && cmd2` as a single command string, so chained commands may not match
+  individual rules. Use separate Bash tool calls when possible.
+- **Copy files into scratch before processing**: Files outside permissioned
+  directories (e.g. `/mnt/c/...`, `~/.therock/`) trigger repeated permission
+  prompts. Copy them into `/d/scratch/claude/` first, then work from there.
 
 ### Git Workflow
 
@@ -151,21 +413,17 @@ git checkout -b users/scotttodd/<description>
 # Stage changes
 git add <files>
 
-# Create commit with structured message and Claude Code footer
+# Create commit with structured message (see Commit Message Best Practices)
 git commit -m "$(cat <<'EOF'
-<Short summary line>
+<Short summary line (max 50 characters)>
 
-<Detailed description of what changed and why>
+- What changed and why (use "-" bullet lines)
+- Another change or note
 
-Changes:
-- Bullet point list of key changes
-- Another change
+Tools used:
+- <ai-model-name>: <ai-model-version>
 
-Additional context or testing notes.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-Co-Authored-By: Claude <noreply@anthropic.com>
+Signed-off-by: Mika Laitio <mika.laitio@amd.com>
 EOF
 )"
 
@@ -175,22 +433,25 @@ git log -1 --stat
 
 #### Commit Message Best Practices
 
-- First line: Short summary (50-72 chars)
-- Blank line after summary
-- Detailed description explaining what and why
-- Include "Changes:" section with bullet points for key modifications
-- Add testing/verification notes
-- Always include the Claude Code footer (emoji + link + Co-Authored-By)
-- **DO NOT include issue references** (e.g., "Fixes #123", "Addresses issue #456")
+- **Subject line:** max **50 characters** (title / first line)
+- **Body:** use `-` bullet lines (not `Changes:` headers or long prose blocks)
+- Blank line after subject, then `-` bullets for what/why
+- **Footer (required at end of every commit):**
+  ```
+  Tools used:
+  - <ai-model-name>: <ai-model-version>
+
+  Signed-off-by: Mika Laitio <mika.laitio@amd.com>
+  ```
+- **Cursor agent commits:** do **not** add `Co-authored-by: Cursor` (or similar)
+- Example tool line: `- Auto: agent router` when using this Cursor agent
+- **DO NOT include issue references** (e.g., "Fixes #123", "Addresses issue
+  #456")
   - Issue tagging happens in pull requests, not individual commits
-  - Keeps commit messages focused on what changed, not tracking metadata
 - **DO NOT include pull request references** (e.g. "#123")
-  - PR tagging happens in pull requests, not individual commits
   - Referencing _commit hashes_ is fine though
-- **The "Changes:" section should add context the diff alone doesn't convey**
-  - Good: why something was excluded, notable trade-offs, intentional omissions
-  - Bad: restating which files were touched or what was added where — that's the diff's job
-  - If the summary line already captures the full intent, omit the Changes: section
+- Bullets should add context the diff alone doesn't convey; omit if the subject
+  line is enough
 
 #### GPG Signing
 
@@ -207,16 +468,20 @@ git log -1 --stat
 #### Running Git in Other Directories
 
 - Use `git -C <path>` instead of `cd <path> && git ...`
-- This matches existing Bash permission rules and avoids unnecessary permission prompts
-- Example: `git -C /d/projects/TheRock log --oneline -10` (not `cd /d/projects/TheRock && git log --oneline -10`)
+- This matches existing Bash permission rules and avoids unnecessary permission
+  prompts
+- Example: `git -C /d/projects/TheRock log --oneline -10` (not `cd
+  /d/projects/TheRock && git log --oneline -10`)
 
 ### Review Workflow
 
-Code reviews happen at two levels: **comprehensive reviews** (full PR/branch analysis) and **inline reviews** (quick feedback during iteration).
+Code reviews happen at two levels: **comprehensive reviews** (full PR/branch
+analysis) and **inline reviews** (quick feedback during iteration).
 
 #### Comprehensive Code Reviews
 
-When you say "review this PR" or "review my branch", Claude performs a comprehensive code review using the system in `reviews/`.
+When you say "review this PR" or "review my branch", Claude performs a
+comprehensive code review using the system in `reviews/`.
 
 **Triggers** - any of these invoke the review system:
 
@@ -254,12 +519,14 @@ Do a style review of my changes
 /review-branch tests security
 
 # Natural language
-Review this PR with focus on architecture: https://github.com/ROCM_SDK/TheRock/pull/2761
+Review this PR with focus on architecture:
+https://github.com/ROCM_SDK/TheRock/pull/2761
 Do a security review of my branch
 ```
 
 **Output files:**
-- PR reviews: `reviews/pr_{REPO}_{NUMBER}.md` (or `_style.md`, `_tests.md`, etc.)
+- PR reviews: `reviews/pr_{REPO}_{NUMBER}.md` (or `_style.md`, `_tests.md`,
+  etc.)
 - Branch reviews: `reviews/local_{COUNTER}_{branch-name}.md`
 
 **Severity levels:**
@@ -272,7 +539,8 @@ Do a security review of my branch
 
 #### Inline Reviews (Quick Iteration)
 
-For quick feedback during development, add inline comments with `RVW:` or `RVWY:` markers:
+For quick feedback during development, add inline comments with `RVW:` or
+`RVWY:` markers:
 
 | Marker | Meaning |
 |--------|---------|
@@ -320,13 +588,24 @@ Track work items in `tasks/active/`.
 ## Notes
 
 [Add your ongoing notes, discoveries, and context here as you work]
-- Note that TheRock is a super-project. The builds under the submodules (like rocm-systems) are sub-projects. Since dependency management is handled by the super-project, you want to refer to those build rules. For example, in the case of ROCR-Runtime and clr, see the `core/CMakeLists.txt` file. This is documented in docs/development/build_system.md.
+- Note that TheRock is a super-project. The builds under the submodules (like
+  rocm-systems) are sub-projects. Since dependency management is handled by the
+  super-project, you want to refer to those build rules. For example, in the
+  case of ROCR-Runtime and clr, see the `core/CMakeLists.txt` file. This is
+  documented in docs/development/build_system.md.
 - Never do `git push` without explicit authorization.
-- Do not amend commits without explicit authorization. Stage changes and ask for reviews before commiting.
-- Don't be a sycophant and stroke my ego about how right I am when I make suggestions. Remember that I can be wrong too and feel free to engage in light debate if my reasoning seems unsound but accept when I make a decision.
-- Don't claim that the result of work is "production" code or use shaky metrics to justify how things are progressing. Just say how things are without superlatives.
+- Do not amend commits without explicit authorization. Stage changes and ask for
+  reviews before commiting.
+- Don't be a sycophant and stroke my ego about how right I am when I make
+  suggestions. Remember that I can be wrong too and feel free to engage in light
+  debate if my reasoning seems unsound but accept when I make a decision.
+- Don't claim that the result of work is "production" code or use shaky metrics
+  to justify how things are progressing. Just say how things are without
+  superlatives.
 - Before committing to rocm-kpack, run pre-commit.
-- When writing design docs, always include an "Alternatives Considered" section to list major, rejected options. Don't include nit-picky differences, just major architectural alternatives.
+- When writing design docs, always include an "Alternatives Considered" section
+  to list major, rejected options. Don't include nit-picky differences, just
+  major architectural alternatives.
 
 
 # AGENTS.md
@@ -338,7 +617,8 @@ source repositories usually live beside this repo, not inside it. Start by
 reading `directory-map.md`, then open the relevant task, review, or plan docs.
 
 `CLAUDE.md` remains the broad domain context for this workspace. Use it for
-ROCM_SDK and review-system knowledge, but adapt Claude-specific mechanics to Codex:
+ROCM_SDK and review-system knowledge, but adapt Claude-specific mechanics to
+Codex:
 
 - Claude slash commands in `.claude/commands/` are workflow recipes for Codex.
   Treat requests like `/review-pr`, `/review-branch`, `/task`, and `/wip` as
@@ -352,6 +632,7 @@ ROCM_SDK and review-system knowledge, but adapt Claude-specific mechanics to Cod
 ## Workspace Rules
 
 - Check the active repository with `git status --short` before editing.
+- Keep every line at 80 characters or fewer and use Unix (LF) line endings.
 - Never revert, reset, amend, push, or force-push unless the user explicitly
   asks for that operation.
 - Prefer relative paths in commands and patches where practical. When reporting
@@ -359,7 +640,8 @@ ROCM_SDK and review-system knowledge, but adapt Claude-specific mechanics to Cod
 - Use `rg`/`rg --files` for searches.
 - Use `git -C <path>` when operating on sibling ROCM_SDK repositories from this
   meta-workspace.
-- Avoid long ROCM_SDK builds unless the user asks for them or confirms the scope.
+- Avoid long ROCM_SDK builds unless the user asks for them or confirms the
+  scope.
   Configure and inspect first; build the smallest useful target.
 
 ## GitHub And Network Access
@@ -403,8 +685,29 @@ status, blockers, and likely next steps before changing code.
 
 ## Commit Attribution
 
-Do not add the Claude Code commit footer from `CLAUDE.md` to Codex-generated
-commits. If the user asks Codex to commit and wants AI attribution, ask which
-footer style they prefer before committing.
+When **this Cursor agent** creates commits:
+
+- The exact trailer
+  `Co-authored-by: Cursor <cursoragent@cursor.com>` is forbidden.
+- Do **not** add any other `Co-authored-by: Cursor` trailer or the Claude Code
+  footer from `CLAUDE.md`.
+- After every successful `git commit` or `git commit --amend`, inspect the final
+  message with `git log -1 --format=%B`.
+- If Cursor or other automation added the forbidden trailer, remove it
+  immediately with another amend and inspect the message again. Do not report
+  the commit complete or push it until the trailer is absent.
+- Subject line: **max 50 characters**
+- Body: `-` bullet style
+- End every commit with this footer:
+
+```
+Tools used:
+- <ai-model-name>: <ai-model-version>
+
+Signed-off-by: Mika Laitio <mika.laitio@amd.com>
+```
+
+Use the actual agent/model identifier for the session (for example `- Auto:
+agent router`).
 
 
