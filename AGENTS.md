@@ -371,6 +371,14 @@ Key principles across all languages:
 - **DRY/YAGNI/KISS**: Don't repeat yourself, you aren't gonna need it, keep it
   simple
 
+### Return Value Convention
+
+- Use only one `return` statement in each method.
+- Store a scalar or single-object return value in a variable named `ret`.
+- Store a list or other array-like return value in a variable named `ret_arr`.
+- Perform conditional result selection by assigning to that variable, then
+  return it once at the end of the method.
+
 ### Bash Command Conventions
 
 These conventions keep Bash tool calls consistent with the permission rules in
