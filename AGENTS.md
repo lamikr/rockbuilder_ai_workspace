@@ -442,6 +442,9 @@ git log -1 --stat
 #### Commit Message Best Practices
 
 - **Subject line:** max **50 characters** (title / first line)
+- **Every non-empty commit-message line:** max **50 characters**. This applies
+  to the subject, body bullets, wrapped continuation lines, and footer lines.
+  Blank separator lines are exempt.
 - **Body:** use `-` bullet lines (not `Changes:` headers or long prose blocks)
 - Blank line after subject, then `-` bullets for what/why
 - **Footer (required at end of every commit):**
@@ -640,12 +643,10 @@ Codex:
 ## Workspace Rules
 
 - Check the active repository with `git status --short` before editing.
-- Keep every line at 80 characters or fewer and use Unix (LF) line endings.
-- For WSL/Linux workspaces, use Linux-native tools for file reads, edits,
-  searches, and line-ending checks.
-- Do not use Windows PowerShell, `cmd.exe`, or host-side file APIs to write
-  files under WSL paths. Run writes inside the target WSL distribution.
-- After editing, verify that every modified file uses Unix (LF) endings.
+- Keep every line at 120 characters or fewer.
+- Prefer a statement, function call, or expression on one line when the
+  complete line stays within 120 characters. Do not wrap it solely to satisfy
+  a shorter line-length convention.
 - Never revert, reset, amend, push, or force-push unless the user explicitly
   asks for that operation.
 - Prefer relative paths in commands and patches where practical. When reporting
@@ -656,6 +657,43 @@ Codex:
 - Avoid long ROCM_SDK builds unless the user asks for them or confirms the
   scope.
   Configure and inspect first; build the smallest useful target.
+
+### Mandatory Unix Line Endings
+
+These requirements apply to every text file without exception:
+
+- **NEVER write DOS/Windows CRLF or mixed line endings. Always write Unix LF.**
+- This prohibition includes source, configuration, documentation, scripts,
+  generated text, patch files, batch files, and newly created files.
+- For WSL/Linux workspaces, use Linux-native tools for reads, writes, edits,
+  formatting, generation, copying, and line-ending checks.
+- Never use Windows PowerShell, `cmd.exe`, Windows-native formatters, or
+  host-side file APIs to write files under WSL paths.
+- EOL verification always covers the **entire changed working tree**, including
+  changes which existed before the current task. Never limit checks to files
+  believed to be in scope, files intentionally touched, or a hand-picked path
+  list.
+- Before editing, inspect every modified, staged, and untracked file for CRLF
+  or mixed endings. Repeat this repository-wide inspection before reporting
+  completion.
+- Use Git-generated file lists for verification. For example, inspect all
+  tracked changes with `git diff HEAD --name-only -z` and all new files with
+  `git ls-files --eol --others --exclude-standard`.
+- Every changed or new text file must report `w/lf`. Binary files may report
+  `w/-`.
+- If any changed or new text file reports `w/crlf` or `w/mixed`, normalize the
+  complete file to LF immediately while preserving its content.
+- LF normalization of changed or new text files is always required hygiene and
+  is in scope. Never classify it as unrelated cleanup, preserve CRLF because it
+  was pre-existing, or postpone it for another task.
+- Re-run the repository-wide EOL inspection after formatters, generators,
+  patch application, file copies, tests, or any other command which may write
+  files.
+- `git diff --check` is an additional check; it is not an EOL verification
+  substitute.
+- A task is not complete while any changed or new text file has CRLF or mixed
+  endings. Do not claim completion, success, or clean validation until every
+  such file has been converted and rechecked.
 
 ## GitHub And Network Access
 
@@ -709,7 +747,9 @@ When **this Cursor agent** creates commits:
 - If Cursor or other automation added the forbidden trailer, remove it
   immediately with another amend and inspect the message again. Do not report
   the commit complete or push it until the trailer is absent.
-- Subject line: **max 50 characters**
+- Every non-empty commit-message line must be at most **50 characters**.
+  This includes the subject, body bullets, wrapped continuation lines, and
+  footer lines. Blank separator lines are exempt.
 - Body: `-` bullet style
 - End every commit with this footer:
 
