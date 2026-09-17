@@ -19,8 +19,9 @@ This document maps out where all Rockbuilder related directories live on this sy
 **Important:** Use relative paths related to environment variables when editing files.
 
 - ROCKBUILDER_AI_WS    = . (this directory)
-- ROCKBUILDER_HOME     = $ROCKBUILDER_AI_TOOLS/rockbuilder
+- ROCKBUILDER_HOME     = $ROCKBUILDER_AI_WS/rockbuilder
 - ROCM_SDK_SRC_ROOT    = $ROCKBUILDER_HOME/src_apps/therock
 - ROCM_SDK_BUILD_ROOT  = $ROCKBUILDER_HOME/src_apps/therock/build
 - ROCM_HOME            = $ROCKBUILDER_HOME/src_apps/therock/build/dist/rocm
 - ROCM_SDK             = $ROCM_HOME
+- AITER_CDNA2_HOME     = $ROCKBUILDER_AI_WS/aiter-cdna2
