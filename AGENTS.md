@@ -243,10 +243,10 @@ When rebasing either layer, preserve the original commit-message detail:
 
 - Do not replace a detailed message with a shorter summary.
 - Correct spelling, grammar, capitalization, and stale technical details.
-- Keep the original subject text. If a `Subject:` header exceeds 50 characters,
+- Keep the original subject text. If a `Subject:` header exceeds 55 characters,
   fold it onto continuation lines beginning with one space; do not discard
   words.
-- Wrap body text at 50 characters.
+- Wrap body text at 55 characters.
 - Format explanatory body text as `-` bullets. Begin wrapped bullet lines with
   two spaces.
 - Preserve `Signed-off-by` and other intentional trailers.
@@ -423,7 +423,7 @@ git add <files>
 
 # Create commit with structured message (see Commit Message Best Practices)
 git commit -m "$(cat <<'EOF'
-<Short summary line (max 50 characters)>
+<Short summary line (max 55 characters)>
 
 - What changed and why (use "-" bullet lines)
 - Another change or note
@@ -441,12 +441,36 @@ git log -1 --stat
 
 #### Commit Message Best Practices
 
-- **Subject line:** max **50 characters** (title / first line)
-- **Every non-empty commit-message line:** max **50 characters**. This applies
+- **Subject line:** max **55 characters** (title / first line)
+- **Every non-empty commit-message line:** max **55 characters**. This applies
   to the subject, body bullets, wrapped continuation lines, and footer lines.
   Blank separator lines are exempt.
-- **Body:** use `-` bullet lines (not `Changes:` headers or long prose blocks)
-- Blank line after subject, then `-` bullets for what/why
+- **Body format depends on the change:**
+  - General commits: use `-` bullets for what changed and why.
+  - Fix commits: begin with a short prose description of the problem, then use
+    `Reason:`, `Fix:`, and `Testing` sections with `-` bullets.
+- Fix-commit `Reason:` bullets explain the failure mode and technical cause.
+- Fix-commit `Fix:` bullets explain the corrective changes separately.
+- Fix-commit `Testing` bullets state the concrete validation performed.
+- The 55-character limit still applies to prose, labels, bullets, and wrapped
+  continuation lines.
+- Example fix-commit body:
+
+  ```
+  Corrects the affected component and behavior.
+  Explain the observed failure briefly.
+
+  Reason:
+  - Describe the first technical cause.
+  - Describe any additional cause.
+
+  Fix:
+  - Describe the corrective implementation.
+  - Describe architecture-specific behavior.
+
+  Testing
+  - State the tests or measurements performed.
+  ```
 - **Footer (required at end of every commit):**
   ```
   Tools used:
@@ -747,10 +771,15 @@ When **this Cursor agent** creates commits:
 - If Cursor or other automation added the forbidden trailer, remove it
   immediately with another amend and inspect the message again. Do not report
   the commit complete or push it until the trailer is absent.
-- Every non-empty commit-message line must be at most **50 characters**.
+- Every non-empty commit-message line must be at most **55 characters**.
   This includes the subject, body bullets, wrapped continuation lines, and
   footer lines. Blank separator lines are exempt.
-- Body: `-` bullet style
+- Body:
+  - General commits use `-` bullets.
+  - Fix commits start with a short prose problem description, followed by
+    `Reason:`, `Fix:`, and `Testing` sections containing `-` bullets.
+  - Keep the reason, implementation, and validation details in their respective
+    sections instead of combining them into broad summary bullets.
 - End every commit with this footer:
 
 ```
