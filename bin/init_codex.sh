@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+#set -euo pipefail
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 WORKSPACE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -177,5 +177,5 @@ echo ""
 
 cd "$WORKSPACE_DIR"
 
-exec "$CODEX_BIN" "$@"
-
+#exec "$CODEX_BIN" "$@"
+echo "codex launch cmd: codex resume"
