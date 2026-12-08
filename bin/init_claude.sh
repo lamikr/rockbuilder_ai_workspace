@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+#set -euo pipefail
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 WORKSPACE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# ---------------------------------------------------------------------------
+# Verify that this script is sourced
+# ---------------------------------------------------------------------------
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    echo "ERROR: This script must be executed with source command!" >&2
+    echo "Example:" >&2
+    echo "    source $SCRIPT_DIR/init_claude.sh" >&2
+    echo ""
+    exit 1
+fi
 
 VENV_NAME=.venv
 VENV_HOME="$WORKSPACE_DIR/claude/$VENV_NAME"
@@ -38,18 +50,6 @@ export TEMP="$WORKSPACE_TMP"
 export TMP="$WORKSPACE_TMP"
 
 # ---------------------------------------------------------------------------
-# Verify that this script is sourced
-# ---------------------------------------------------------------------------
-
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    echo "ERROR: This script must be executed with source command!" >&2
-    echo "Example:" >&2
-    echo "    source $SCRIPT_DIR/claude.sh" >&2
-    echo ""
-    exit 1
-fi
-
-# ---------------------------------------------------------------------------
 # Python virtual environment
 # ---------------------------------------------------------------------------
 
@@ -60,28 +60,38 @@ else
         echo "Warning: workspace venv not found at $PYTHON_ACTIVATION_CMD"
         echo "Creating python virtual environment: $VENV_HOME"
 
-        mkdir -p "$CLAUDE_DIR"
-        python3 -m venv "$VENV_HOME"
+        mkdir -p "$CLAUDE_DIR" || return 1
+
+        # Remove the partial venv on failure so the next run retries the setup
+        abort_venv_setup() {
+            echo "ERROR: $1" >&2
+            deactivate 2>/dev/null || true
+            rm -rf "$VENV_HOME"
+            unset -f abort_venv_setup
+        }
+
+        python3 -m venv "$VENV_HOME" || { abort_venv_setup "Failed to create python virtual environment"; return 1; }
 
         echo "Activating python virtual environment: $PYTHON_ACTIVATION_CMD"
-        source "$PYTHON_ACTIVATION_CMD"
+        source "$PYTHON_ACTIVATION_CMD" || { abort_venv_setup "Failed to activate python virtual environment"; return 1; }
 
         echo "Upgrading pip version"
-        pip3 install --upgrade pip
+        pip3 install --upgrade pip || { abort_venv_setup "Failed to upgrade pip"; return 1; }
 
         if [ -f "$REQ_FILE" ]; then
             echo "Installing python requirements from file:"
             echo "    $REQ_FILE"
 
-            pip3 install -r "$REQ_FILE"
+            pip3 install -r "$REQ_FILE" || { abort_venv_setup "Failed to install python requirements"; return 1; }
         else
             echo "Note: Requirements file not found at $REQ_FILE"
             echo "Continuing without installing requirements."
         fi
 
+        unset -f abort_venv_setup
         echo "Python virtual environment created and enabled: $VIRTUAL_ENV"
     else
-        source "$PYTHON_ACTIVATION_CMD"
+        source "$PYTHON_ACTIVATION_CMD" || { echo "ERROR: Failed to activate python virtual environment" >&2; return 1; }
         echo "Python virtual environment enabled: $VIRTUAL_ENV"
     fi
 fi
@@ -117,7 +127,7 @@ if [ "$NEED_LOCAL_NODE" = true ]; then
         echo "    $NODE_DIR"
         echo ""
 
-        mkdir -p "$CLAUDE_DIR"
+        mkdir -p "$CLAUDE_DIR" || return 1
 
         # Detect architecture
         ARCH=$(uname -m)
@@ -141,13 +151,18 @@ if [ "$NEED_LOCAL_NODE" = true ]; then
         echo "    $NODE_URL"
         echo ""
 
-        cd "$CLAUDE_DIR"
-        curl -fsSL "$NODE_URL" -o "$NODE_TARBALL"
+        NODE_TARBALL_PATH="$CLAUDE_DIR/$NODE_TARBALL"
+        NODE_EXTRACTED_DIR="$CLAUDE_DIR/node-v${NODE_VERSION}-linux-${NODE_ARCH}"
 
-        echo "Extracting Node.js..."
-        tar -xf "$NODE_TARBALL"
-        mv "node-v${NODE_VERSION}-linux-${NODE_ARCH}" node
-        rm "$NODE_TARBALL"
+        # Remove partial downloads/extractions on failure so the next run retries
+        if ! curl -fsSL "$NODE_URL" -o "$NODE_TARBALL_PATH" \
+            || ! { echo "Extracting Node.js..."; tar -xf "$NODE_TARBALL_PATH" -C "$CLAUDE_DIR"; } \
+            || ! mv "$NODE_EXTRACTED_DIR" "$NODE_DIR"; then
+            echo "ERROR: Failed to download or install Node.js from $NODE_URL" >&2
+            rm -rf "$NODE_TARBALL_PATH" "$NODE_EXTRACTED_DIR" "$NODE_DIR"
+            return 1
+        fi
+        rm -f "$NODE_TARBALL_PATH"
 
         echo "Node.js v$NODE_VERSION installed successfully."
     else
@@ -178,7 +193,7 @@ if [ ! -x "$CLAUDE_BIN" ]; then
     echo "    $CLAUDE_DIR"
     echo ""
 
-    mkdir -p "$CLAUDE_DIR"
+    mkdir -p "$CLAUDE_DIR" || return 1
 
     # Use a custom npm global prefix.
     #
@@ -264,6 +279,8 @@ echo ""
 # Start Claude
 # ---------------------------------------------------------------------------
 
-cd "$WORKSPACE_DIR"
+cd "$WORKSPACE_DIR" || return 1
 
 #exec "$CLAUDE_BIN" "$@"
+echo "claude launch cmd (select session to continue): claude --resume"
+echo "claude launch cmd (continue most recent session): claude --continue"

@@ -39,7 +39,7 @@ export TMP="$WORKSPACE_TMP"
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     echo "ERROR: This script must be executed with source command!" >&2
     echo "Example:" >&2
-    echo "    source $SCRIPT_DIR/codex.sh" >&2
+    echo "    source $SCRIPT_DIR/init_codex.sh" >&2
     echo ""
     exit 1
 fi
