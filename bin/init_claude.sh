@@ -17,7 +17,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     exit 1
 fi
 
-VENV_NAME=.venv
+VENV_NAME=.venv_claude
 VENV_HOME="$WORKSPACE_DIR/claude/$VENV_NAME"
 REQ_FILE="$SCRIPT_DIR/requirements.txt"
 PYTHON_ACTIVATION_CMD="$VENV_HOME/bin/activate"

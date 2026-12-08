@@ -5,16 +5,16 @@
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 WORKSPACE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-VENV_NAME=.venv
-VENV_HOME="$WORKSPACE_DIR/$VENV_NAME"
+# OpenAI Codex installation directory
+CODEX_DIR="$WORKSPACE_DIR/codex"
+CODEX_BIN="$CODEX_DIR/bin/codex"
+
+VENV_NAME=.venv_codex
+VENV_HOME="$CODEX_DIR/$VENV_NAME"
 REQ_FILE="$SCRIPT_DIR/requirements.txt"
 PYTHON_ACTIVATION_CMD="$VENV_HOME/bin/activate"
 
 WORKSPACE_TMP=/tmp/workspace_tmp
-
-# OpenAI Codex installation directory
-CODEX_DIR="$WORKSPACE_DIR/codex"
-CODEX_BIN="$CODEX_DIR/bin/codex"
 
 echo "Current directory: $WORKSPACE_DIR"
 echo "Python virtual environment dir: $VENV_HOME"
@@ -55,6 +55,7 @@ else
         echo "Warning: workspace venv not found at $PYTHON_ACTIVATION_CMD"
         echo "Creating python virtual environment: $VENV_HOME"
 
+        mkdir -p "$CODEX_DIR"
         python3 -m venv "$VENV_HOME"
 
         echo "Activating python virtual environment: $PYTHON_ACTIVATION_CMD"
