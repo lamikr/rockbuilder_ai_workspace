@@ -243,12 +243,15 @@ When rebasing either layer, preserve the original commit-message detail:
 
 - Do not replace a detailed message with a shorter summary.
 - Correct spelling, grammar, capitalization, and stale technical details.
-- Keep the original subject text. If a `Subject:` header exceeds 55 characters,
+- Keep the original subject text. If a `Subject:` header exceeds 72 characters,
   fold it onto continuation lines beginning with one space; do not discard
   words.
-- Wrap body text at 55 characters.
-- Format explanatory body text as `-` bullets. Begin wrapped bullet lines with
-  two spaces.
+- Wrap body text at about 72 characters.
+- Start with a standalone prose overview explaining the affected behavior,
+  technical cause, and how this patch fixes it. Then use `Details:` and `Fix:`
+  sections with `-` bullets; indent wrapped bullet lines by two spaces.
+- Apply the Commit Message Best Practices below at every patch layer. An inner
+  patch needs enough context to be understood without reading the outer PR.
 - Preserve `Signed-off-by` and other intentional trailers.
 - Apply these rules to the outer base-patch message and to the embedded nested
   patch message.
@@ -421,19 +424,22 @@ git checkout -b users/scotttodd/<description>
 # Stage changes
 git add <files>
 
-# Create commit with structured message (see Commit Message Best Practices)
-git commit -m "$(cat <<'EOF'
-<Short summary line (max 55 characters)>
+# Write a structured message, then commit the staged changes
+cat > /tmp/rockbuilder-commit-message.txt <<'EOF'
+module: Describe the corrected behavior
 
-- What changed and why (use "-" bullet lines)
-- Another change or note
+Explain the affected behavior and its technical cause.
+Describe how this change fixes the problem.
 
-Tools used:
-- <ai-model-name>: <ai-model-version>
+Details:
+- Explain the relevant dependency or failure mode.
+
+Fix:
+- Describe the corrective implementation.
 
 Signed-off-by: Mika Laitio <mika.laitio@amd.com>
 EOF
-)"
+git commit -F /tmp/rockbuilder-commit-message.txt
 
 # Verify commit
 git log -1 --stat
@@ -441,52 +447,68 @@ git log -1 --stat
 
 #### Commit Message Best Practices
 
-- **Subject line:** max **55 characters** (title / first line)
-- **Every non-empty commit-message line:** max **55 characters**. This applies
-  to the subject, body bullets, wrapped continuation lines, and footer lines.
-  Blank separator lines are exempt.
-- **Body format depends on the change:**
-  - General commits: use `-` bullets for what changed and why.
-  - Fix commits: begin with a short prose description of the problem, then use
-    `Reason:`, `Fix:`, and `Testing` sections with `-` bullets.
-- Fix-commit `Reason:` bullets explain the failure mode and technical cause.
-- Fix-commit `Fix:` bullets explain the corrective changes separately.
-- Fix-commit `Testing` bullets state the concrete validation performed.
-- The 55-character limit still applies to prose, labels, bullets, and wrapped
-  continuation lines.
-- Example fix-commit body:
+Apply this style to new and explicitly rewritten outer commits, TheRock
+format-patch messages, and nested component patch messages.
 
-  ```
-  Corrects the affected component and behavior.
-  Explain the observed failure briefly.
+- **Subject:** start with the affected module and a concrete change. Describe
+  configurations and behavior, not machine names.
+- **Length:** target **50-character** commit, PR and issue titles on one line.
+  Wrap body prose and bullets at about **72 characters**, indenting continuations.
+  Keep URLs, identifiers, code and trailers intact. Fold long format-patch
+  `Subject:` headers with a leading space; the reconstructed subject is the title.
+- **Opening description:** use short prose paragraphs before any bullet sections.
+  Explain what failed or was missing, its technical cause, and how the patch fixes
+  it. Use enough sentences for understanding; avoid vague one-line summaries.
+  Describe the old failure in past tense and the resulting behavior in present tense.
+- **Standalone context:** identify relevant components, dependencies and platforms.
+  Each inner patch must explain its own problem and solution without relying on
+  the outer PR or repeating an unrelated full-series description.
+- **Sections:** use `Details:` with `-` bullets for technical causes, constraints
+  and dependencies; use `Fix:` bullets for corrective changes and resulting behavior.
+- **Final implementation:** omit abandoned approaches, unpublished repairs and
+  routine development chronology. Preserve useful rationale, compatibility details
+  and intentional trailers when rebasing; follow user directions about removals.
+- **No extra chapters:** omit `Testing`, `Tests`, `Validation` and `Tools used`
+  sections unless requested. Still perform appropriate checks and record results
+  in task notes or review records.
+- **Footer:** keep `Signed-off-by: Mika Laitio <mika.laitio@amd.com>` and any
+  project-required trailers, such as Mesa AI attribution. Do not add a tool chapter
+  or any `Co-authored-by: Cursor` trailer.
+- **Source comments:** explain why critical ordering, compiler compatibility,
+  runtime paths or quoting are needed when not obvious. Do not narrate routine code.
+- **References:** do not add issue or PR references to new messages; tag them in
+  the PR. Commit hashes are allowed. Preserve original factual references on rebases.
 
-  Reason:
-  - Describe the first technical cause.
-  - Describe any additional cause.
+Example:
 
-  Fix:
-  - Describe the corrective implementation.
-  - Describe architecture-specific behavior.
+```text
+amd-mesa: Resolve SDK LLVM at runtime
 
-  Testing
-  - State the tests or measurements performed.
-  ```
-- **Footer (required at end of every commit):**
-  ```
-  Tools used:
-  - <ai-model-name>: <ai-model-version>
+CDNA readback failed because Mesa's LLVM backend was
+disabled. Enabling it also required the driver to
+find the matching SDK LLVM library at runtime.
 
-  Signed-off-by: Mika Laitio <mika.laitio@amd.com>
-  ```
-- **Cursor agent commits:** do **not** add `Co-authored-by: Cursor` (or similar)
-- Example tool line: `- Auto: agent router` when using this Cursor agent
-- **DO NOT include issue references** (e.g., "Fixes #123", "Addresses issue
-  #456")
-  - Issue tagging happens in pull requests, not individual commits
-- **DO NOT include pull request references** (e.g. "#123")
-  - Referencing _commit hashes_ is fine though
-- Bullets should add context the diff alone doesn't convey; omit if the subject
-  line is enough
+Build Mesa against SDK LLVM and link relative paths
+so the installed driver works without environment
+overrides.
+
+Details:
+- ACO excludes CDNA in the pinned Mesa revisions.
+- Mesa and its LLVM dependency need consistent
+  build-time and runtime library selection.
+
+Fix:
+- Use the declared SDK LLVM dependency.
+- Link the driver with $ORIGIN:$ORIGIN/../../llvm/lib
+  so the SDK can be relocated.
+
+Signed-off-by: Mika Laitio <mika.laitio@amd.com>
+```
+
+Put PR and issue titles and bodies in separate Markdown code blocks for copying.
+Preserve blank paragraphs and insert actual newlines around column 72: the user
+copies PR descriptions into GitHub merge commit messages. GitHub's visual wrapping
+does not insert line breaks, so relying on it leaves long lines in Git history.
 
 #### GPG Signing
 
@@ -651,9 +673,8 @@ This repository contains for ROCM_SDK build infrastructure work. The
 source repositories usually live beside this repo, not inside it. Start by
 reading `directory-map.md`, then open the relevant task, review, or plan docs.
 
-`CLAUDE.md` remains the broad domain context for this workspace. Use it for
-ROCM_SDK and review-system knowledge, but adapt Claude-specific mechanics to
-Codex:
+`AGENTS.md` is the shared instruction source for Codex and Claude Code.
+In Codex, adapt Claude-specific mechanics as follows:
 
 - Claude slash commands in `.claude/commands/` are workflow recipes for Codex.
   Treat requests like `/review-pr`, `/review-branch`, `/task`, and `/wip` as
@@ -667,7 +688,8 @@ Codex:
 ## Workspace Rules
 
 - Check the active repository with `git status --short` before editing.
-- Keep every line at 120 characters or fewer.
+- Keep file lines at 120 characters or fewer; commit, PR and issue text follows
+  the 50/72 targets above.
 - Prefer a statement, function call, or expression on one line when the
   complete line stays within 120 characters. Do not wrap it solely to satisfy
   a shorter line-length convention.
@@ -760,36 +782,18 @@ status, blockers, and likely next steps before changing code.
 
 ## Commit Attribution
 
-When **this Cursor agent** creates commits:
+When any AI agent creates commits:
 
-- The exact trailer
-  `Co-authored-by: Cursor <cursoragent@cursor.com>` is forbidden.
-- Do **not** add any other `Co-authored-by: Cursor` trailer or the Claude Code
-  footer from `CLAUDE.md`.
-- After every successful `git commit` or `git commit --amend`, inspect the final
-  message with `git log -1 --format=%B`.
-- If Cursor or other automation added the forbidden trailer, remove it
-  immediately with another amend and inspect the message again. Do not report
-  the commit complete or push it until the trailer is absent.
-- Every non-empty commit-message line must be at most **55 characters**.
-  This includes the subject, body bullets, wrapped continuation lines, and
-  footer lines. Blank separator lines are exempt.
-- Body:
-  - General commits use `-` bullets.
-  - Fix commits start with a short prose problem description, followed by
-    `Reason:`, `Fix:`, and `Testing` sections containing `-` bullets.
-  - Keep the reason, implementation, and validation details in their respective
-    sections instead of combining them into broad summary bullets.
-- End every commit with this footer:
-
-```
-Tools used:
-- <ai-model-name>: <ai-model-version>
-
-Signed-off-by: Mika Laitio <mika.laitio@amd.com>
-```
-
-Use the actual agent/model identifier for the session (for example `- Auto:
-agent router`).
-
-
+- Follow the Commit Message Best Practices above, including the explanatory
+  prose overview and `Details:` / `Fix:` bullets. Apply the same standard to
+  outer commits and embedded format-patch messages.
+- Do not add `Testing` or `Tools used` chapters unless the user requests them.
+- Preserve the required `Signed-off-by` trailer and any attribution mandated by
+  the affected project. Do not add the Claude Code footer from `CLAUDE.md`.
+- The exact trailer `Co-authored-by: Cursor <cursoragent@cursor.com>` is
+  forbidden, as is any other `Co-authored-by: Cursor` trailer.
+- After every successful commit or amend, inspect the final message using
+  `git log -1 --format=%B`. Confirm the structure, 50/72 targets,
+  required trailers, and absence of prohibited or unrequested sections.
+- If automation adds a forbidden Cursor trailer, remove it immediately with an
+  amend and inspect the message again before reporting completion.
